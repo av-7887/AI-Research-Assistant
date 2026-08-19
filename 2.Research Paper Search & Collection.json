@@ -1,0 +1,388 @@
+{
+  "name": "Research Paper Search & Collection",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "id": "4caee770-d618-4f26-84bc-9be3f76daa2c",
+      "name": "Daily Schedule1",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ruhcHuwPCeg71JVN65F5Ck5RBG8l6pbNm4r4LcKaxPA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2135994206,
+          "mode": "list",
+          "cachedResultName": "Research Paper Search & Collection",
+          "cachedResultUrl": ""
+        },
+        "options": {}
+      },
+      "id": "027d67cc-393b-469a-99d7-2443157a7364",
+      "name": "Get Existing Papers1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        944,
+        -112
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "FaXWgrh8ymFgkn0u",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r && Object.keys(r).length > 0);\nconst ids = rows.map(r => (r.arxiv_id || '').toString()).filter(Boolean);\nreturn [{ existing_ids: ids }];"
+      },
+      "id": "c0129a9d-7f87-4bfd-8581-e89ff1aa69b4",
+      "name": "Existing Paper IDs1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ruhcHuwPCeg71JVN65F5Ck5RBG8l6pbNm4r4LcKaxPA",
+          "mode": "list",
+          "cachedResultName": "ai-research-assistant-n8n",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Research Topic Registration",
+          "cachedResultUrl": ""
+        },
+        "options": {}
+      },
+      "id": "a4547253-bbce-4dda-83b8-6602d87e9a4c",
+      "name": "Read All Topics1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1392,
+        -112
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "FaXWgrh8ymFgkn0u",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "status-active",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "active",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8a485b2d-2078-474b-baf3-29302a12d136",
+      "name": "Filter Active Topics1",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1616,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const t = $json;\nconst topic = (t.topic || '').toString().trim();\nconst keywords = (t.keywords || '').toString().trim();\nconst cats = (t.arxiv_categories || '').toString().trim();\nconst terms = [];\nif (topic) terms.push('all:' + topic);\nif (keywords) {\n  keywords.split(',').map(k => k.trim()).filter(Boolean).forEach(k => terms.push('all:' + k));\n}\nlet q = terms.join(' OR ');\n// arXiv category codes must be dotted, e.g. cs.AI, cs.CL, stat.ML.\n// A bare top-level code like 'cs' or 'AI' matches nothing, so we\n// silently drop invalid entries instead of AND-ing in a dead filter.\nconst catPattern = /^[a-z-]+\\.[A-Za-z-]+$/;\nif (cats) {\n  const validCats = cats.split(',').map(c => c.trim()).filter(Boolean).filter(c => catPattern.test(c));\n  const invalidCats = cats.split(',').map(c => c.trim()).filter(Boolean).filter(c => !catPattern.test(c));\n  if (invalidCats.length) {\n    console.log('Ignoring invalid arXiv category codes (need dotted form like cs.AI):', invalidCats.join(', '));\n  }\n  if (validCats.length) {\n    const catq = validCats.map(c => 'cat:' + c).join(' OR ');\n    q = q ? ('(' + q + ') AND (' + catq + ')') : ('(' + catq + ')');\n  }\n}\nif (!q) q = 'all:' + topic;\nreturn { topic_id: t.topic_id, topic: t.topic, keywords: t.keywords, arxiv_categories: t.arxiv_categories, search_query: q };"
+      },
+      "id": "5e8aad30-08f6-4b0f-8587-f265a315a750",
+      "name": "Build arXiv Query1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://export.arxiv.org/api/query",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "search_query",
+              "value": "={{ $json.search_query }}"
+            },
+            {
+              "name": "start",
+              "value": "0"
+            },
+            {
+              "name": "max_results",
+              "value": "20"
+            },
+            {
+              "name": "sortBy",
+              "value": "submittedDate"
+            },
+            {
+              "name": "sortOrder",
+              "value": "descending"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 3000
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "3aa049a1-fcd5-4ef6-a324-ca16bf9d745d",
+      "name": "arXiv Search1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2064,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "explicitArray": false,
+          "mergeAttrs": true
+        }
+      },
+      "id": "4f8df249-00d2-432d-970d-5ded212673aa",
+      "name": "Parse XML1",
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        2288,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const existing = ($('Existing Paper IDs1').first().json.existing_ids) || [];\nconst existingSet = new Set(existing.map(String));\nconst items = $input.all();\nconst queries = $('Build arXiv Query1').all();\nconst seen = new Set();\nconst out = [];\nfor (let i = 0; i < items.length; i++) {\n  const j = items[i].json || {};\n  const q = (queries[i] && queries[i].json) ? queries[i].json : {};\n  const feed = j.feed || (j.data && j.data.feed) || j.data || j;\n  let entries = feed && feed.entry ? feed.entry : [];\n  if (!Array.isArray(entries)) entries = entries ? [entries] : [];\n  for (const e of entries) {\n    try {\n      const rawId = (e.id || '').toString();\n      const arxivId = rawId.indexOf('/abs/') !== -1 ? rawId.split('/abs/')[1] : rawId;\n      if (!arxivId) continue;\n      if (existingSet.has(arxivId) || seen.has(arxivId)) continue;\n      seen.add(arxivId);\n      let authors = e.author || [];\n      if (!Array.isArray(authors)) authors = [authors];\n      const authorNames = authors.map(a => (a && a.name) ? a.name : '').filter(Boolean).join(', ');\n      let cats = e.category || [];\n      if (!Array.isArray(cats)) cats = [cats];\n      const categories = cats.map(c => (c && (c.term || (c['$'] && c['$'].term))) || '').filter(Boolean).join(', ');\n      let links = e.link || [];\n      if (!Array.isArray(links)) links = [links];\n      let pdfUrl = '';\n      for (const l of links) {\n        const href = l && (l.href || (l['$'] && l['$'].href));\n        const title = l && (l.title || (l['$'] && l['$'].title));\n        const type = l && (l.type || (l['$'] && l['$'].type));\n        if (title === 'pdf' || type === 'application/pdf') { pdfUrl = href || ''; }\n      }\n      out.push({\n        arxiv_id: arxivId,\n        title: (e.title || '').toString().replace(/\\s+/g, ' ').trim(),\n        authors: authorNames,\n        abstract: (e.summary || '').toString().replace(/\\s+/g, ' ').trim(),\n        published_date: (e.published || '').toString(),\n        updated_date: (e.updated || '').toString(),\n        categories: categories,\n        pdf_url: pdfUrl,\n        arxiv_url: rawId,\n        topic_id: q.topic_id || '',\n        topic: q.topic || '',\n        summary: '',\n        keywords_extracted: '',\n        status: 'new',\n        collected_at: new Date().toISOString(),\n      });\n    } catch (err) {\n      continue;\n    }\n  }\n}\nreturn out;"
+      },
+      "id": "37233ab7-cda6-4ffc-991e-447460a03c88",
+      "name": "Parse Papers1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2512,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1ruhcHuwPCeg71JVN65F5Ck5RBG8l6pbNm4r4LcKaxPA",
+          "mode": "list",
+          "cachedResultName": "ai-research-assistant-n8n",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2135994206,
+          "mode": "list",
+          "cachedResultName": "Research Paper Search & Collection",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "arxiv_id"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "303a5ea9-15ab-4a79-9795-3d99c3994037",
+      "name": "Append New Papers1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2736,
+        -112
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "FaXWgrh8ymFgkn0u",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily Schedule1": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Papers1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing Papers1": {
+      "main": [
+        [
+          {
+            "node": "Existing Paper IDs1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Existing Paper IDs1": {
+      "main": [
+        [
+          {
+            "node": "Read All Topics1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read All Topics1": {
+      "main": [
+        [
+          {
+            "node": "Filter Active Topics1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Active Topics1": {
+      "main": [
+        [
+          {
+            "node": "Build arXiv Query1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build arXiv Query1": {
+      "main": [
+        [
+          {
+            "node": "arXiv Search1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "arXiv Search1": {
+      "main": [
+        [
+          {
+            "node": "Parse XML1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse XML1": {
+      "main": [
+        [
+          {
+            "node": "Parse Papers1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Papers1": {
+      "main": [
+        [
+          {
+            "node": "Append New Papers1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "48cd0ebb-1729-4bfb-9ace-48dad1864968",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3a2c5859afa396b3f1ba2915edc7db58cbdc6cd57d8edb287860d7ea070efca3"
+  },
+  "nodeGroups": [],
+  "id": "t79fxumbPrNTrhYy",
+  "tags": []
+}

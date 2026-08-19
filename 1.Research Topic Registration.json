@@ -1,0 +1,405 @@
+{
+  "name": "Research Topic Registration",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "n8nUserAuth",
+        "formTitle": "Research Topic Registration",
+        "formDescription": "Register a research topic to track. New matching arXiv papers will be collected, summarized and included in your weekly digest.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Your Name",
+              "fieldName": "researcher_name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your Email",
+              "fieldType": "email",
+              "fieldName": "researcher_email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Research Topic / Subject",
+              "fieldName": "topic",
+              "placeholder": "e.g. large language model reasoning",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Keywords (comma-separated, optional)",
+              "fieldName": "keywords",
+              "placeholder": "e.g. transformers, attention, RLHF"
+            },
+            {
+              "fieldLabel": "arXiv Categories (comma-separated, optional)",
+              "fieldName": "arxiv_categories",
+              "placeholder": "e.g. cs.AI, cs.CL"
+            },
+            {
+              "fieldLabel": "Digest Frequency",
+              "fieldType": "dropdown",
+              "fieldName": "frequency",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "weekly"
+                  },
+                  {
+                    "option": "daily"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "buttonLabel": "Register Topic",
+          "path": "research-topic-registration",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thanks! Your research topic has been registered. You will receive a confirmation email shortly."
+            }
+          }
+        }
+      },
+      "id": "54fa98f3-b369-49ac-9009-8e94ac6662ea",
+      "name": "Topic Registration Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "f79bb5f2-3e3f-42bd-843c-3a782c6a2af8"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "topic_id",
+              "name": "topic_id",
+              "type": "string",
+              "value": "={{ 'topic_' + $now.toMillis() }}"
+            },
+            {
+              "id": "researcher_name",
+              "name": "researcher_name",
+              "type": "string",
+              "value": "={{ $json.researcher_name }}"
+            },
+            {
+              "id": "researcher_email",
+              "name": "researcher_email",
+              "type": "string",
+              "value": "={{ $json.researcher_email }}"
+            },
+            {
+              "id": "topic",
+              "name": "topic",
+              "type": "string",
+              "value": "={{ $json.topic }}"
+            },
+            {
+              "id": "keywords",
+              "name": "keywords",
+              "type": "string",
+              "value": "={{ $json.keywords }}"
+            },
+            {
+              "id": "arxiv_categories",
+              "name": "arxiv_categories",
+              "type": "string",
+              "value": "={{ $json.arxiv_categories }}"
+            },
+            {
+              "id": "frequency",
+              "name": "frequency",
+              "type": "string",
+              "value": "={{ $json.frequency || 'weekly' }}"
+            },
+            {
+              "id": "status",
+              "name": "status",
+              "type": "string",
+              "value": "active"
+            },
+            {
+              "id": "created_at",
+              "name": "created_at",
+              "type": "string",
+              "value": "={{ $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7568ad28-61ab-49fd-8d34-f31b99bd8a67",
+      "name": "Build Topic Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "email",
+              "leftValue": "={{ $json.researcher_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "topic",
+              "leftValue": "={{ $json.topic }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f2cf21eb-36a0-438b-925d-f51e597abe33",
+      "name": "Has Email and Topic",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1ruhcHuwPCeg71JVN65F5Ck5RBG8l6pbNm4r4LcKaxPA",
+          "mode": "list",
+          "cachedResultName": "ai-research-assistant-n8n",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Research Topic Registration",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "topic_id",
+              "displayName": "topic_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "researcher_name",
+              "displayName": "researcher_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "researcher_email",
+              "displayName": "researcher_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "keywords",
+              "displayName": "keywords",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "arxiv_categories",
+              "displayName": "arxiv_categories",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "frequency",
+              "displayName": "frequency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "4dcb7e97-fe35-4dfe-94e3-e88cc3f861cc",
+      "name": "Append Topic to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        688,
+        -16
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "FaXWgrh8ymFgkn0u",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.researcher_email }}",
+        "subject": "={{ 'Research topic registered: ' + $json.topic }}",
+        "message": "={{ '<p>Hi ' + ($json.researcher_name || 'there') + ',</p>' + '<p>Your research topic <strong>' + $json.topic + '</strong> has been registered successfully.</p>' + '<p>We will collect new matching papers from arXiv, summarize them, and include them in your weekly research digest.</p>' + '<p>Topic ID: ' + $json.topic_id + '</p>' }}",
+        "options": {}
+      },
+      "id": "3298f7f1-89ff-4ec7-aeae-3320054819dd",
+      "name": "Send Confirmation Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        912,
+        -16
+      ],
+      "webhookId": "3be22aa3-7b14-48cb-be64-e3a091c46ea2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "RvbZeRAdQmntZTCG",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Topic Registration Form": {
+      "main": [
+        [
+          {
+            "node": "Build Topic Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Topic Row": {
+      "main": [
+        [
+          {
+            "node": "Has Email and Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Email and Topic": {
+      "main": [
+        [
+          {
+            "node": "Append Topic to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Topic to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "43aff5df-c699-4883-b6c5-51b111572f22",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3a2c5859afa396b3f1ba2915edc7db58cbdc6cd57d8edb287860d7ea070efca3"
+  },
+  "nodeGroups": [],
+  "id": "wyqYoHNJKBFFsQaf",
+  "tags": []
+}

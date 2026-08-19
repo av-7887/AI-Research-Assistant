@@ -1,0 +1,364 @@
+{
+  "name": "Weekly Research Digest & Notifications",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "e2e18feb-0491-4271-90ef-2c950217e2e6",
+      "name": "Weekly Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ruhcHuwPCeg71JVN65F5Ck5RBG8l6pbNm4r4LcKaxPA",
+          "mode": "list",
+          "cachedResultName": "ai-research-assistant-n8n",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2135994206,
+          "mode": "list",
+          "cachedResultName": "Research Paper Search & Collection",
+          "cachedResultUrl": ""
+        },
+        "options": {}
+      },
+      "id": "bd36f07e-75db-4ca0-8ef6-988201e52b8c",
+      "name": "Read Summarized Papers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "FaXWgrh8ymFgkn0u",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ruhcHuwPCeg71JVN65F5Ck5RBG8l6pbNm4r4LcKaxPA",
+          "mode": "list",
+          "cachedResultName": "ai-research-assistant-n8n",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2135994206,
+          "mode": "list",
+          "cachedResultName": "Research Paper Search & Collection",
+          "cachedResultUrl": ""
+        },
+        "options": {}
+      },
+      "id": "0f8b9efa-610b-446e-84a8-23e8b61140ad",
+      "name": "Read Active Topics",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "FaXWgrh8ymFgkn0u",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "function esc(s) {\n  return (s == null ? '' : String(s))\n    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n}\n\nconst papers = $input.all().map(i => i.json).filter(p => p && p.arxiv_id);\n\nif (papers.length === 0) {\n  return [];\n}\n\nlet html = '<h2>Weekly Paper Digest — ' + papers.length + ' paper(s)</h2>';\n\nfor (const p of papers) {\n  html += '<div style=\"margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid #eee;\">'\n    + '<h3 style=\"margin:0 0 4px 0;\"><a href=\"' + esc(p.arxiv_url) + '\">' + esc(p.title) + '</a></h3>'\n    + '<p style=\"margin:2px 0;color:#555;\"><em>' + esc(p.authors) + '</em></p>'\n    + '<p style=\"margin:2px 0;font-size:12px;color:#888;\">' + esc(p.categories) + ' &middot; Published: ' + esc(p.published_date) + '</p>'\n    + '<p style=\"margin:6px 0;\">' + esc(p.abstract) + '</p>'\n    + '<p style=\"margin:2px 0;font-size:12px;\"><a href=\"' + esc(p.pdf_url) + '\">PDF</a></p>'\n    + '</div>';\n}\n\nreturn [{ json: { digest_html: html, paper_count: papers.length } }];"
+      },
+      "id": "101a1366-ee90-4c09-9f47-0ef621f5d71a",
+      "name": "Build Per-Researcher Digests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// Runs after emails are sent. Mark the recent summarized papers as notified.\nconst WINDOW_DAYS = 7;\nconst now = Date.now();\nconst cutoff = now - WINDOW_DAYS * 24 * 60 * 60 * 1000;\n\nconst papers = $('Read Summarized Papers').all().map(i => i.json)\n  .filter(r => r && r.arxiv_id);\n\nconst recent = papers.filter(p => {\n  const d = Date.parse(p.collected_at || p.published_date || '');\n  if (isNaN(d)) return true;\n  return d >= cutoff;\n});\n\nreturn recent.map(p => ({ arxiv_id: p.arxiv_id, status: 'notified' }));"
+      },
+      "id": "7be30e58-e96b-4266-8b54-009d6836655d",
+      "name": "Collect Included Paper IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1ruhcHuwPCeg71JVN65F5Ck5RBG8l6pbNm4r4LcKaxPA",
+          "mode": "list",
+          "cachedResultName": "ai-research-assistant-n8n",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Research Topic Registration",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "researcher_email"
+          ],
+          "schema": [
+            {
+              "id": "topic_id",
+              "displayName": "topic_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "researcher_name",
+              "displayName": "researcher_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "researcher_email",
+              "displayName": "researcher_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "keywords",
+              "displayName": "keywords",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "arxiv_categories",
+              "displayName": "arxiv_categories",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "frequency",
+              "displayName": "frequency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "arxiv_id",
+              "displayName": "arxiv_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "4c465f40-94f5-41e5-a176-bea23c0b16e8",
+      "name": "Mark Papers Notified",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1344,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "FaXWgrh8ymFgkn0u",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "subject": "={{ 'Weekly Research Digest — ' + $json.paper_count + ' new paper(s)' }}",
+        "message": "={{ $json.digest_html }}",
+        "options": {}
+      },
+      "id": "5d90a8f3-f700-477c-a87f-8aeef0541d44",
+      "name": "Send Digest Email1",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        912,
+        0
+      ],
+      "webhookId": "a42b125b-83a3-46fb-9d28-1d4698fd4b55"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Weekly Schedule": {
+      "main": [
+        [
+          {
+            "node": "Read Summarized Papers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Summarized Papers": {
+      "main": [
+        [
+          {
+            "node": "Read Active Topics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Active Topics": {
+      "main": [
+        [
+          {
+            "node": "Build Per-Researcher Digests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Per-Researcher Digests": {
+      "main": [
+        [
+          {
+            "node": "Send Digest Email1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Included Paper IDs": {
+      "main": [
+        [
+          {
+            "node": "Mark Papers Notified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Digest Email1": {
+      "main": [
+        [
+          {
+            "node": "Collect Included Paper IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0758ec16-df2b-4de8-9426-daef85878055",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3a2c5859afa396b3f1ba2915edc7db58cbdc6cd57d8edb287860d7ea070efca3"
+  },
+  "nodeGroups": [],
+  "id": "urjP6340KGRUIw9Y",
+  "tags": []
+}

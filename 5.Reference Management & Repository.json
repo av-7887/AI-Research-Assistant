@@ -1,0 +1,290 @@
+{
+  "name": "Reference Management & Repository",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Search Research Repository",
+        "formDescription": "Search stored papers by keyword. Leave the query blank to browse recent papers. Optionally filter by topic or arXiv category.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Search Query",
+              "fieldName": "query",
+              "placeholder": "e.g. reasoning, transformers"
+            },
+            {
+              "fieldLabel": "Filter by Topic (optional)",
+              "fieldName": "filter_topic"
+            },
+            {
+              "fieldLabel": "Filter by arXiv Category (optional)",
+              "fieldName": "filter_category",
+              "placeholder": "e.g. cs.AI"
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "buttonLabel": "Search",
+          "path": "research-repository-search"
+        }
+      },
+      "id": "be250180-ad7d-4704-9475-a494a8472bed",
+      "name": "Search Papers Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        96
+      ],
+      "webhookId": "70ad465e-51d2-4365-9065-2d789424c898"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ruhcHuwPCeg71JVN65F5Ck5RBG8l6pbNm4r4LcKaxPA",
+          "mode": "list",
+          "cachedResultName": "ai-research-assistant-n8n",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2135994206,
+          "mode": "list",
+          "cachedResultName": "Research Paper Search & Collection",
+          "cachedResultUrl": ""
+        },
+        "options": {}
+      },
+      "id": "29c12e28-43f1-4bcb-a7b0-99d781ac07a3",
+      "name": "Read Papers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        96
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "FaXWgrh8ymFgkn0u",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const form = $('Search Papers Form').first().json || {};\nconst q = (form.query || '').toString().trim().toLowerCase();\nconst fTopic = (form.filter_topic || '').toString().trim().toLowerCase();\nconst fCat = (form.filter_category || '').toString().trim().toLowerCase();\n\nconst rows = $input.all().map(i => i.json).filter(r => r && Object.keys(r).length > 0 && (r.arxiv_id || r.title));\n\nfunction esc(s) {\n  return (s == null ? '' : String(s))\n    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n}\n\nlet matches = rows.filter(r => {\n  const hay = [r.title, r.abstract, r.keywords_extracted, r.topic, r.summary].map(x => (x || '').toString().toLowerCase()).join(' | ');\n  const qOk = !q || hay.indexOf(q) !== -1;\n  const tOk = !fTopic || (r.topic || '').toString().toLowerCase().indexOf(fTopic) !== -1;\n  const cOk = !fCat || (r.categories || '').toString().toLowerCase().indexOf(fCat) !== -1;\n  return qOk && tOk && cOk;\n});\n\n// Cap results for display\nconst capped = matches.slice(0, 50);\n\nlet html = '';\nlet bib = '';\nfor (const r of capped) {\n  html += '<div style=\"margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #ddd;\">'\n    + '<h3 style=\"margin:0 0 4px 0;\"><a href=\"' + esc(r.arxiv_url) + '\">' + esc(r.title) + '</a></h3>'\n    + '<p style=\"margin:2px 0;color:#555;\"><em>' + esc(r.authors) + '</em> — ' + esc(r.published_date) + '</p>'\n    + '<p style=\"margin:6px 0;\">' + esc(r.summary || r.abstract || '') + '</p>'\n    + '<p style=\"margin:2px 0;font-size:12px;color:#777;\">Keywords: ' + esc(r.keywords_extracted) + '</p>'\n    + '</div>';\n\n  const firstAuthor = ((r.authors || '').toString().split(',')[0] || 'Unknown').trim();\n  const year = ((r.published_date || '').toString().match(/\\d{4}/) || ['n.d.'])[0];\n  const key = (firstAuthor.split(' ').pop() || 'ref') + year;\n  bib += '@article{' + key + ',\\n'\n    + '  title={' + (r.title || '') + '},\\n'\n    + '  author={' + (r.authors || '') + '},\\n'\n    + '  year={' + year + '},\\n'\n    + '  eprint={' + (r.arxiv_id || '') + '},\\n'\n    + '  archivePrefix={arXiv},\\n'\n    + '  url={' + (r.arxiv_url || '') + '}\\n'\n    + '}\\n\\n';\n}\n\nconst count = matches.length;\nconst resultsHtml = count > 0\n  ? ('<p><strong>' + count + '</strong> paper(s) found' + (count > capped.length ? ' (showing first ' + capped.length + ')' : '') + ':</p>' + html)\n  : '<p>No papers matched your search.</p>';\n\nreturn [{\n  match_count: count,\n  results_html: resultsHtml,\n  references_text: bib,\n  query: form.query || '',\n}];"
+      },
+      "id": "b9b462d0-d35f-41cd-9454-c0363ca15900",
+      "name": "Filter and Format",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "count",
+              "leftValue": "={{ $json.match_count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "68a42ad4-4962-4c90-8eb4-256162486025",
+      "name": "Has Matches",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const text = ($json.references_text || '').toString();\nconst b64 = Buffer.from(text, 'utf8').toString('base64');\nreturn {\n  json: $json,\n  binary: {\n    data: {\n      data: b64,\n      fileName: 'references.bib',\n      mimeType: 'text/plain',\n    },\n  },\n};"
+      },
+      "id": "4c2cf81c-a459-45ce-b924-0937751d3927",
+      "name": "Build References File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "id": "5517034a-83f0-4d9d-b71a-04da9de661dc",
+      "name": "Upload References to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "fz3GBLeZxsyRannR",
+          "name": "Google Drive account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "={{ '<h2>Search Results</h2>' + $('Filter and Format').item.json.results_html + '<hr><p style=\"font-size:12px;color:#777;\">A BibTeX reference file has been saved to Google Drive.</p>' }}"
+      },
+      "id": "b485c94b-4c00-4c66-9c83-26a40ff41ff4",
+      "name": "Show Results",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1344,
+        0
+      ],
+      "webhookId": "5ed07350-339c-4b08-bf97-c82dc3396180"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "No papers found",
+        "completionMessage": "No papers in the repository matched your search. Try a broader query or different filters.",
+        "options": {}
+      },
+      "id": "f7436d70-9907-485a-be45-d6a53c59f9bb",
+      "name": "Show No Results",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        896,
+        192
+      ],
+      "webhookId": "e9f612b2-2f09-4cd7-8a29-b5a9507d4e35"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Search Papers Form": {
+      "main": [
+        [
+          {
+            "node": "Read Papers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Papers": {
+      "main": [
+        [
+          {
+            "node": "Filter and Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter and Format": {
+      "main": [
+        [
+          {
+            "node": "Has Matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Matches": {
+      "main": [
+        [
+          {
+            "node": "Build References File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show No Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build References File": {
+      "main": [
+        [
+          {
+            "node": "Upload References to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload References to Drive": {
+      "main": [
+        [
+          {
+            "node": "Show Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "88a19103-ba8d-4b78-b8fe-d6b14ce3d012",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3a2c5859afa396b3f1ba2915edc7db58cbdc6cd57d8edb287860d7ea070efca3"
+  },
+  "nodeGroups": [],
+  "id": "YjuowHTyaOnQqkES",
+  "tags": []
+}
