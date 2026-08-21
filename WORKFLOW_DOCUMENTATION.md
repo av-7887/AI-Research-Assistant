@@ -209,10 +209,3 @@ integration details a reviewer would expect a student to notice and explain:
 
 **`Audit Log` sheet**
 `topic_id, researcher_name, researcher_email, topic, keywords, arxiv_categories, frequency, status, created_at` *(run outcome logging; reuses the topic schema as the audit row shape)*
-
-## 6. Suggested Demo Script (for the 5–10 min video)
-1. Show the empty spreadsheet, then submit the **Topic Registration** form → show the new row + confirmation email.
-2. Manually execute **WF‑2/WF‑3** → show new rows appear with `summary`/`keywords_extracted` populated, and a new `Audit Log` row.
-3. Manually execute **WF‑4** → show the digest email and the `notified` status update.
-4. Use the **Repository Search** form → show filtered results and the generated `references.bib` in Google Drive.
-5. Briefly show the architecture diagram and explain the shared-sheet integration pattern.
