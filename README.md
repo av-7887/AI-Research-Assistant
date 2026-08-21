@@ -80,11 +80,6 @@ Per-workflow event-flow diagrams: **[`diagrams/`](diagrams/)**
 4. **Activate** the two Form Trigger workflows (WF‑1, WF‑5) to expose their public URLs, and activate the three Schedule Trigger workflows (WF‑2, WF‑3, WF‑4).
 5. Submit the Topic Registration form to create your first subscriber, then trigger WF‑2/WF‑3 manually to verify the pipeline end-to-end before relying on the schedule.
 
-## Demo
-
-See the demo video in the submission package and the suggested demo script in
-[`docs/WORKFLOW_DOCUMENTATION.md`](docs/WORKFLOW_DOCUMENTATION.md#6-suggested-demo-script-for-the-510-min-video).
-
 ## License
 
 Educational project — Summer School '26 n8n Capstone submission.
